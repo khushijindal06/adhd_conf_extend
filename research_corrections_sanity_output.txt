@@ -1,0 +1,45 @@
+Device : cpu
+Device : cpu
+======================================================================
+  RESEARCH CORRECTIONS MODULE -- SYNTHETIC SANITY CHECKS
+======================================================================
+
+  Test A -- class-aware contrastive loss against known ground truth:
+    well-separated clusters: loss=1.1228  <  random: loss=2.0737  (correct)  |  no-positive-pairs batch: loss=0.0000 (correct, not NaN)  |  gradient flows: True
+  TEST A PASSED
+
+  Test B -- new model specs register additively and train end-to-end:
+    A2_mlp                   params= 91,056  auroc=0.2500  status=fresh
+    A5-new_scale_preserving  params=114,482  auroc=0.5000  status=fresh
+    M1_class_aware           params=114,482  auroc=0.7500  status=fresh
+    A5-new params=114,482 == A5-new_scale_preserving params=114,482 (correct -- only the attention output's SCALING differs, not the parameter count)
+  TEST B PASSED
+
+  Test C -- full_metrics_from_oof() against hand-computed ground truth:
+    sensitivity=0.7500  specificity=0.7500  precision=0.7500  accuracy=0.7500  confusion_matrix=[[3, 1], [1, 3]]  (all match hand-computed ground truth)
+  TEST C PASSED
+
+  Test D -- model_cost_report() -- params/FLOPs/inference time:
+    A3: params=105,424  GFLOPs=0.1991  inference=21.41+/-2.78ms
+  TEST D PASSED
+
+  Test E -- compare_models_statistically() against scipy.stats.wilcoxon directly:
+    statistic=0.0000  p_value=0.2500  (matches scipy.stats.wilcoxon exactly)  |  mismatched-fold-tags case correctly refused
+  TEST E PASSED
+
+  Test F -- run_experiment('E5') end-to-end (tiny synthetic data, 1 epoch):
+    8 total fold results across M0/M1, cost report for 2 models, 2 statistical comparisons -- all 4 output files written
+  TEST F PASSED
+
+  Test G -- E7/E8 handled as documented special cases, not model-spec runs:
+    E7 status='needs_real_phenotype_data'  E8 status='use_aggregate_fold_metrics_fold_type_column' (correctly did not attempt to train)
+  TEST G PASSED
+
+  Test H -- atlas_overlap_analysis() against a known, constructed attention map:
+    token 0 (constructed to sit entirely in region 1): best_region=1, overlap=1.0000 (correct, fully specialized)  |  token 1 (constructed uniform): overlap=0.5000 (correct, diffuse/not specialized)
+  TEST H PASSED
+
+======================================================================
+  ALL SYNTHETIC SANITY CHECKS (A-H) PASSED ✓
+======================================================================
+  (No real dataset was loaded, no real atlas was used, nothing under baseline/, phase2/, or phase2/consistency/ was read or written. M0/M1/A3/A4/A4-new/A5-new's own behavior is unchanged -- every new spec here is additive.)

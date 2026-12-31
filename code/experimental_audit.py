@@ -836,7 +836,8 @@ def require_fold_fingerprint_or_raise(saved_fp, tag, source_path):
 
 
 def train_one_fold(model_name, fold_tag, train_ds, val_ds, out_dir, index_hash, split_hash,
-                    epochs=EPOCHS, patience=PATIENCE, resume=True, _stop_after_epoch=None):
+                    epochs=EPOCHS, patience=PATIENCE, resume=True, _stop_after_epoch=None,
+                    build_model_fn=None, step_loss_fn=None):
     """
     Trains ONE model spec on ONE fold's train/val split; returns
     out-of-fold predictions for the val subjects plus the fold's
@@ -844,7 +845,17 @@ def train_one_fold(model_name, fold_tag, train_ds, val_ds, out_dir, index_hash, 
     phase2_trm_ablation.py / phase2_consistency.py's per-variant training
     (refuses to reuse a fold result/checkpoint produced under a
     different -- or absent -- fingerprint).
+
+    `build_model_fn`/`step_loss_fn` default to this module's own
+    `_build_model`/`_step_loss` (every existing caller is unaffected) --
+    overriding them lets a SEPARATE module (e.g. research_corrections.py)
+    plug in a new model variant or loss term (a class-aware consistency
+    term, an attention-swapped model, etc.) through this same resumable,
+    fingerprint-guarded, full-metric training loop, without copying it or
+    editing MODEL_SPECS/_build_model/_step_loss themselves.
     """
+    build_model_fn = build_model_fn or _build_model
+    step_loss_fn = step_loss_fn or _step_loss
     os.makedirs(out_dir, exist_ok=True)
     spec = MODEL_SPECS[model_name]
     paths = dict(
@@ -876,7 +887,7 @@ def train_one_fold(model_name, fold_tag, train_ds, val_ds, out_dir, index_hash, 
     criterion = nn.CrossEntropyLoss(weight=cw, label_smoothing=0.1)
 
     set_seed(SEED)
-    model = _build_model(spec)
+    model = build_model_fn(spec)
     optimizer = torch.optim.AdamW(model.parameters(), lr=LR, weight_decay=1e-4)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
 
@@ -913,7 +924,7 @@ def train_one_fold(model_name, fold_tag, train_ds, val_ds, out_dir, index_hash, 
         for vol, pheno, label in train_loader:
             vol, pheno, label = vol.to(DEVICE), pheno.to(DEVICE), label.to(DEVICE)
             optimizer.zero_grad()
-            loss = _step_loss(model, spec, vol, pheno, label, criterion)
+            loss = step_loss_fn(model, spec, vol, pheno, label, criterion)
             loss.backward()
             nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             optimizer.step()

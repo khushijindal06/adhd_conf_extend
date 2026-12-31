@@ -18,6 +18,15 @@ real-data audit, and post-hoc analysis scripts.
   reliability (including two real bugs found and fixed — see
   `code/experimental_audit.py` below). Deliverable 5 (final
   recommendation) is explicitly deferred pending real-data results.
+- [`RESEARCH_CORRECTIONS_REPORT.md`](RESEARCH_CORRECTIONS_REPORT.md) — a
+  reviewer's research-oriented correction plan (phenotype leakage,
+  preprocessing, Anatomical Attention, consistency learning, CV/LOSO,
+  an E1-E8 experiment table, atlas-tokenization), mapped against what the
+  audits above already cover vs. what's genuinely new this round — a
+  class-aware consistency loss (approved before being written), new
+  trainable ablation specs (FastKAN-vs-MLP, scale-preserving attention),
+  the full E1-E8 experiment-comparison harness with statistical testing,
+  and a post-hoc atlas-overlap tool. See `code/research_corrections.py`.
 - [`code/`](code) — Phase 1 (baseline `ADHDNet` + ablations) and Phase 2,
   Steps 1–2 (pairwise Token Relationship Module, representation-consistency
   learning). See `code/README.md` for setup and run instructions.
@@ -67,6 +76,23 @@ real-data audit, and post-hoc analysis scripts.
     resolution harness. `python preprocessing_audit.py` runs its
     synthetic-only sanity suite (5 tests, A-E — nibabel-written fake
     NIfTI files, no real MRI data).
+  - [`code/research_corrections.py`](code/research_corrections.py) —
+    research-oriented corrections: a class-aware consistency-loss term
+    (`class_aware_contrastive_loss`, verified against known ground
+    truth), new additive, trainable specs (`A2_mlp` for FastKAN-vs-MLP,
+    `A5-new_scale_preserving`, `M1_class_aware`, `M1_lam005/01/025/05`),
+    the full E1-E8 controlled-experiment table (`run_experiment()` — full
+    metric set, params/FLOPs/inference time, 95% CIs, paired Wilcoxon
+    statistical comparison across matching folds), and a post-hoc
+    atlas-token-overlap analysis explicitly kept separate from training.
+    Imports the existing model/audit code unmodified; `experimental_
+    audit.py`'s `train_one_fold()` gained two optional, backward-
+    compatible parameters (`build_model_fn`/`step_loss_fn`, default to
+    its own existing functions) so these new specs plug into the same
+    resumable, fingerprint-guarded, full-metric training loop without
+    duplicating it. `python research_corrections.py` runs its
+    synthetic-only sanity suite (8 tests, A-H — see
+    [`research_corrections_sanity_output.txt`](research_corrections_sanity_output.txt)).
 - [`analysis/`](analysis) — read-only / inference-only scripts used by the
   audit:
   - `check_phenotype_leakage.py` — univariate AUROC + distribution checks
